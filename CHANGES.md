@@ -9,3 +9,5 @@
 2026-10-17 · Claude · Testing Lab: startup auto-runs (7 SPY setups, walk-forward backtest) and manual runs now skip with a 'model/dataset not installed' status when /api/testing/overview (new registered_model_keys, datasets, live_feed fields) says the checkpoint or CSV is absent; no 4xx on page load without finetuned SPY models
 
 2026-11-13 · Claude Code · Apple: plain-language forecast explainer + scenarios, on-device Foundation Models rewrite, Siri "Explain my Kronos forecast", confirm before generating, dark theme, kronos-apple-worker agent.
+
+2026-11-20 · Codex · Compared eight Discord presets; added raw mean overlay, readable weight titles and consistent fixed-weight warm-up; documented live 256/0.8 trial and its limits.

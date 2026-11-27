@@ -66,7 +66,8 @@ def calibrate_forecast(records: list[dict[str, Any]], now: Any, temp: float,
         raise ValueError('Invalid calibration configuration')
     prior = matured_records(records,now,temp,horizon-1)
     if len(prior) < min_history:
-        return {'ready':False,'weight':1.0,'counts':[], 'offsets':[], 'endpoint_count':len(prior)}
+        return {'ready':False,'weight':1.0 if fixed_weight is None else fixed_weight,
+                'counts':[], 'offsets':[], 'endpoint_count':len(prior)}
     losses = {}
     for weight in WEIGHTS:
         losses[weight] = float(np.mean([abs((actual-start) - weight*(pred-start))/start
@@ -86,7 +87,8 @@ def calibrate_forecast(records: list[dict[str, Any]], now: Any, temp: float,
         earlier = matured_records(records,now,temp,step)
         counts.append(len(earlier))
         if len(earlier) < min_history:
-            return {'ready':False,'weight':1.0,'counts':counts,'offsets':[], 'endpoint_count':len(prior)}
+            return {'ready':False,'weight':1.0 if fixed_weight is None else fixed_weight,
+                    'counts':counts,'offsets':[], 'endpoint_count':len(prior)}
         residuals=sorted(abs((actual-start)-weight*(pred-start))/start for _,start,pred,actual,_ in earlier)
         rank=min(len(residuals),math.ceil((len(residuals)+1)*coverage))
         offsets.append(float(residuals[rank-1]))
@@ -99,16 +101,20 @@ def adjust_forecast(center: pd.DataFrame, sample_low: np.ndarray, sample_high: n
                     start: float, fit: dict[str, Any]):
     """Apply a validated blend and pointwise historical residual ranges.
 
-    If calibration is not ready, retain the raw mean and sample spread. The
-    historical ranges are empirical, not guaranteed prediction coverage.
+    A configured fixed blend also applies during warm-up, with a transformed
+    sample spread only. Historical ranges require enough matured outcomes.
     """
     result=center.copy()
-    if not fit.get('ready'):
-        return result,np.asarray(sample_low),np.asarray(sample_high),1.0,'sample'
-    weight=float(fit['weight']); offsets=np.asarray(fit['offsets'],dtype=float)
-    if not 0 <= weight <= 1 or offsets.shape != (len(result),) or not np.isfinite(offsets).all() or (offsets<0).any():
-        raise ValueError('Invalid calibrated forecast parameters')
+    weight=float(fit.get('weight',1.0))
+    if not math.isfinite(weight) or not 0 <= weight <= 1:
+        raise ValueError('Invalid forecast model weight')
     for column in ('open','high','low','close'):
         result[column]=start+weight*(result[column]-start)
+    if not fit.get('ready'):
+        return (result,start+weight*(np.asarray(sample_low)-start),
+                start+weight*(np.asarray(sample_high)-start),weight,'sample')
+    offsets=np.asarray(fit['offsets'],dtype=float)
+    if not 0 <= weight <= 1 or offsets.shape != (len(result),) or not np.isfinite(offsets).all() or (offsets<0).any():
+        raise ValueError('Invalid calibrated forecast parameters')
     close=result['close'].to_numpy(dtype=float)
     return result,np.maximum(0,close-start*offsets),close+start*offsets,weight,'empirical'

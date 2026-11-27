@@ -51,6 +51,28 @@ class ForecastPathsTests(unittest.TestCase):
         finally:
             plt.close(fig)
 
+    def test_raw_model_overlay_does_not_replace_blended_forecast(self):
+        import matplotlib.pyplot as plt
+        hist = pd.DataFrame({"timestamps": pd.date_range("2026-01-01", periods=400, freq="5min", tz="UTC"),
+                             "open":100., "high":102., "low":99., "close":100.})
+        future = pd.date_range(hist.timestamps.iloc[-1] + pd.Timedelta(minutes=5), periods=24, freq="5min")
+        pred = pd.DataFrame({"open":101., "high":103., "low":100., "close":102.}, index=future)
+        raw = np.linspace(101., 108., 24)
+        fig, ax = plt.subplots()
+        try:
+            summary = _plot_panel(ax, hist, pred, "SPY", 5, np.full(24, 98), np.full(24, 104), 5,
+                                  model_weight=.25, raw_mean_close=raw)
+            line = next(line for line in ax.lines if line.get_label() == "Raw model mean (unblended)")
+            np.testing.assert_array_equal(line.get_ydata(), raw)
+            self.assertEqual(line.get_linestyle(), "--")
+            self.assertIn("Model weight: 25%", ax.get_title(loc="left"))
+            self.assertEqual(len(ax.get_title(loc="left").splitlines()),2)
+            self.assertEqual(summary["pred_end_close"], 102.)
+            self.assertEqual(summary["model_weight"], .25)
+            self.assertEqual(pred.close.iloc[-1], 102.)
+        finally:
+            plt.close(fig)
+
     def test_nonfinite_and_inconsistent_paths_fail_closed(self):
         with self.assertRaises(ValueError):
             aggregate_forecast_paths([self.path(float("nan")), self.path(100)])
@@ -102,6 +124,17 @@ class ForecastIntegrationTests(unittest.TestCase):
             self.assertEqual(tf['data_session'],'crypto_24_7')
             self.assertEqual(len(tf['configuration_fingerprint']),64)
             self.assertTrue(all(pd.Timestamp(row['available_at']) > pd.Timestamp(row['timestamp']) for row in tf['forecast_path']))
+            for warmup_state in (None, {"version":1,"series":{}}):
+                with self.subTest(calibration_enabled=warmup_state is not None):
+                    warmup=generate_ticker_forecast(Feed(),Predictor(),"X:BTCUSD",[5],Path(tmp),400,"test",
+                                                   model_weight=.25,calibration_state=warmup_state)
+                    panel=warmup['timeframes'][0]
+                    self.assertEqual(panel['model_weight'],.25)
+                    self.assertEqual(panel['pred_end_close'],102.5)
+                    self.assertEqual(panel['uncertainty_method'],'sample')
+                    self.assertEqual(panel['calibration_count'],0)
+                    self.assertEqual(panel['forecast_band_lower'],102.5)
+                    self.assertEqual(panel['close_sample_p10'],102.5)
 
     def test_equity_all_session_isolates_calibration_and_keeps_immutable_chart(self):
         import tempfile
@@ -162,6 +195,18 @@ class WalkForwardTests(unittest.TestCase):
         self.assertEqual(result["baseline_mae_pct"], 10.0)
         self.assertEqual(result["direction_correct"], 2)
         self.assertEqual(result["beat_no_change"], 2)
+
+
+class PredictorEvalModeTests(unittest.TestCase):
+    def test_predictor_sets_model_and_tokenizer_to_eval_mode(self):
+        import torch.nn as nn
+        from model.kronos import KronosPredictor
+
+        model = nn.Linear(2, 2).train()
+        tokenizer = nn.Linear(2, 2).train()
+        predictor = KronosPredictor(model, tokenizer, device="cpu")
+        self.assertFalse(predictor.model.training)
+        self.assertFalse(predictor.tokenizer.training)
 
 
 if __name__ == "__main__":

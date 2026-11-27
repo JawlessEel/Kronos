@@ -107,10 +107,11 @@ def _plot_panel(
     forecast_high: np.ndarray | None = None,
     calibration: dict[str, Any] | None = None,
     model_weight: float = 1.0,
+    raw_mean_close: np.ndarray | None = None,
 ) -> dict[str, Any]:
     tf_label = TIMEFRAME_LABELS.get(interval, f"{interval}m")
 
-    # Compute 63 EMA and 200 EMA on full history (400 bars) so EMAs are warmed up.
+    # Compute 63 EMA and 200 EMA on the full input history before cropping.
     hist = hist_df.copy().reset_index(drop=True)
     hist["ema63"] = hist["close"].ewm(span=63, adjust=False).mean()
     hist["ema200"] = hist["close"].ewm(span=200, adjust=False).mean()
@@ -141,7 +142,7 @@ def _plot_panel(
     band_low = sample_low if forecast_low is None else forecast_low
     band_high = sample_high if forecast_high is None else forecast_high
     band_label = (f"Historical residual band, 80% target (n={calibration['endpoint_count']})"
-                  if empirical else f"Close sample spread 10–90% (n={sample_count})")
+                  if empirical else f"Uncalibrated sample spread 10–90% (n={sample_count})")
     ax.fill_between(x_pred, band_low, band_high, color="#60a5fa", alpha=0.24,
                     label=band_label, zorder=1)
 
@@ -169,6 +170,11 @@ def _plot_panel(
         ax.add_patch(
             Rectangle((x - bar_w / 2, body_bottom), bar_w, body_h, facecolor=color, edgecolor=color, linewidth=0.6, alpha=0.9, zorder=4)
         )
+
+    # Show how much blending dampens the model without replacing the scored path.
+    if raw_mean_close is not None and model_weight < 1.0:
+        ax.plot(x_pred, raw_mean_close, color="#fbbf24", linestyle="--",
+                linewidth=1.2, alpha=0.85, label="Raw model mean (unblended)", zorder=4)
 
     # Plot 63 EMA and 200 EMA
     last_ema63 = float(hist_tail["ema63"].iloc[-1])
@@ -203,7 +209,8 @@ def _plot_panel(
 
     ema_bias = "Bullish (63 > 200)" if last_ema63 > last_ema200 else "Bearish (63 < 200)"
     ax.set_title(
-        f"{_display_ticker(ticker)} · {tf_label}  |  Last: {last_close:,.2f} → {'Blend' if model_weight < 1 else 'Mean'}: {pred_end_close:,.2f} ({delta_sign}{pct_delta:.2f}%)  |  {ema_bias}",
+        f"{_display_ticker(ticker)} · {tf_label}  |  Last: {last_close:,.2f} → {'Blend' if model_weight < 1 else 'Mean'}: {pred_end_close:,.2f} ({delta_sign}{pct_delta:.2f}%)\n"
+        f"Model weight: {model_weight:.0%}  |  {ema_bias}",
         color="#e6edf3",
         fontsize=10.5,
         fontweight="bold",
@@ -293,7 +300,7 @@ def generate_ticker_forecast(
         hist_df = model_df
         decision = pd.Timestamp.now(tz="UTC")
         records = None
-        fit = {"ready": False, "endpoint_count": 0}
+        fit = {"ready": False, "endpoint_count": 0, "weight": model_weight}
         if calibration_state is not None:
             # A changed equity session also changes candle alignment/horizons.
             # RTH residuals must never calibrate the new all-session series.
@@ -320,14 +327,16 @@ def generate_ticker_forecast(
         if any(not pd.DatetimeIndex(path.index).equals(pd.DatetimeIndex(future)) for path in paths):
             raise RuntimeError("Model returned timestamps that do not match the forecast calendar")
         pred_df, sample_low, sample_high = aggregate_forecast_paths(paths)
+        raw_mean_close = pred_df.close.to_numpy(dtype=float).copy()
         pred_df, band_low, band_high, effective_weight, method = adjust_forecast(
             pred_df, sample_low, sample_high, float(model_df.close.iloc[-1]), fit)
-        if method == "empirical":
+        if effective_weight != 1.0:
             sample_low = float(model_df.close.iloc[-1]) + effective_weight * (sample_low - float(model_df.close.iloc[-1]))
             sample_high = float(model_df.close.iloc[-1]) + effective_weight * (sample_high - float(model_df.close.iloc[-1]))
         panel_summary = _plot_panel(flat_axes[idx], hist_df, pred_df, ticker, interval,
                                     sample_low, sample_high, sample_count, forecast_low=band_low,
-                                    forecast_high=band_high, calibration=fit, model_weight=effective_weight)
+                                    forecast_high=band_high, calibration=fit, model_weight=effective_weight,
+                                    raw_mean_close=raw_mean_close)
         if records is not None:
             record = {"decision": decision.isoformat(), "asof": model_df.timestamps.iloc[-1].isoformat(),
                       "start": float(model_df.close.iloc[-1]), "future": [pd.Timestamp(t).isoformat() for t in future],
@@ -407,7 +416,7 @@ def main() -> int:
     parser.add_argument("--lookback", type=int, default=400, help="Historical candle lookback (min 200 for EMA200)")
     parser.add_argument("--samples", type=int, default=5, help="Independent model paths (2–20)")
     parser.add_argument("--temperature", type=float, default=1.0, help="Sampling temperature (0.1–2)")
-    parser.add_argument("--model-weight", type=float, default=0.25, help="Model weight in blend with last close (0–1; applied when calibration is ready)")
+    parser.add_argument("--model-weight", type=float, default=0.25, help="Model weight in blend with last close (0–1; also applied during calibration warm-up)")
     parser.add_argument("--equity-session", choices=("regular", "all"), default="all", help="Equity history: all available provider sessions (default) or regular hours only; never invents overnight data")
     parser.add_argument("--calibration-state", type=Path, default=None, help="Optional local outcome-history state file")
     parser.add_argument("--slot", default="Scheduled", help="Schedule slot label")

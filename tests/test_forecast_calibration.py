@@ -66,6 +66,18 @@ class CalibrationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             calibrate_forecast([],pd.Timestamp('2026-03-01'),1.0,2)
 
+    def test_fixed_blend_survives_warmup_without_claiming_empirical_bands(self):
+        import numpy as np
+        now=pd.Timestamp('2026-03-01T00:00:00Z')
+        fit=calibrate_forecast([],now,1.0,1,fixed_weight=.25)
+        self.assertFalse(fit['ready'])
+        frame=pd.DataFrame({'open':[104.],'high':[112.],'low':[102.],'close':[108.]})
+        result,low,high,weight,method=adjust_forecast(frame,np.array([104.]),np.array([112.]),100.,fit)
+        self.assertEqual((result.close.iloc[0],low[0],high[0],weight,method),(102.,101.,103.,.25,'sample'))
+        self.assertEqual(fit['offsets'],[])
+        self.assertEqual(fit['endpoint_count'],0)
+        self.assertEqual(frame.close.iloc[0],108.)
+
 
 class AnalyzerTests(unittest.TestCase):
     def test_replay_waits_for_matured_outcomes_and_scores_both_path_and_endpoint(self):
