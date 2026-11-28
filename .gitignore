@@ -87,3 +87,11 @@ webui/prediction_results/prediction_2026*.json
 apple/Generated/
 apple/*.xcodeproj/
 apple/build/
+
+# Added 2026-11-27
+.build/
+DerivedData/
+xcuserdata/
+vault/.obsidian/workspace*.json
+vault/.obsidian/cache
+vault/.trash/

@@ -11,3 +11,4 @@
 2026-11-13 · Claude Code · Apple: plain-language forecast explainer + scenarios, on-device Foundation Models rewrite, Siri "Explain my Kronos forecast", confirm before generating, dark theme, kronos-apple-worker agent.
 
 2026-11-20 · Codex · Compared eight Discord presets; added raw mean overlay, readable weight titles and consistent fixed-weight warm-up; documented live 256/0.8 trial and its limits.
+2026-11-27 · Claude Code · Added project vault (update-suggestion log, decisions), App Store legal pack (privacy policy, terms, notices, compliance checklist) and agent workflow rules
