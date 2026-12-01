@@ -8,7 +8,7 @@ See [browser/perchance](browser/perchance/README.md) for the prediction workbenc
 
 ## Windows, Mac mini, and iPhone setup
 
-Use [WINDOWS-QUICKSTART.md](WINDOWS-QUICKSTART.md) for Windows and [MACOS-QUICKSTART.md](MACOS-QUICKSTART.md) for Apple Silicon setup, private phone access, and portable presets. The [Apple roadmap](docs/APPLE-ROADMAP.md) covers later native iOS and Apple Watch work. Credentials, environments, and data stay out of Git; the four converted browser ONNX models are included in `browser/perchance/src/kronos-local/models/`, while other model weights remain excluded.
+Use [WINDOWS-QUICKSTART.md](WINDOWS-QUICKSTART.md) for Windows and [MACOS-QUICKSTART.md](MACOS-QUICKSTART.md) for Apple Silicon setup, private phone access, and portable presets. See the [native Apple build guide](apple/README.md) for the iPhone app, Watch companion and complication. Credentials, environments, and data stay out of Git; the four converted browser ONNX models are included in `browser/perchance/src/kronos-local/models/`, while other model weights remain excluded.
 
 Run every offline check (pytest + Node tests) with `python scripts/run_checks.py`; `scripts/verify_setup.py` remains the real-weights check. See [docs/CLAUDES_UPGRADES.md](docs/CLAUDES_UPGRADES.md) for the upgrade notes and roadmap.
 

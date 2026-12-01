@@ -23,3 +23,7 @@ Things to come back to. Tick an item and add the date when it is done. Newest re
 
 - [x] Add `.build/`, `DerivedData/`, `xcuserdata/` to `.gitignore` (done).
 - [x] Add the iPhone privacy manifest (done: UserDefaults in the App Group).
+
+## 2026-12-01 review
+
+- [x] Link the current iPhone and Watch build instructions from the project README.

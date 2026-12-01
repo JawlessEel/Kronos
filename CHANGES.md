@@ -12,3 +12,5 @@
 
 2026-11-20 · Codex · Compared eight Discord presets; added raw mean overlay, readable weight titles and consistent fixed-weight warm-up; documented live 256/0.8 trial and its limits.
 2026-11-27 · Claude Code · Added project vault (update-suggestion log, decisions), App Store legal pack (privacy policy, terms, notices, compliance checklist) and agent workflow rules
+
+2026-12-01 · Codex · Link the current iPhone and Watch build instructions from the project README.
