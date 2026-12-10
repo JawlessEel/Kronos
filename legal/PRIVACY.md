@@ -2,7 +2,7 @@
 
 Last updated: 27 November 2026
 
-Kronos ("the app") is made by `{{DEVELOPER_NAME}}` ("we", "us"). This policy explains what information the app handles, where it goes, and the choices you have.
+Kronos ("the app") is made by Aaron Watson ("we", "us"). This policy explains what information the app handles, where it goes, and the choices you have.
 
 ## Summary
 
@@ -48,4 +48,4 @@ If the app's handling of information changes, we will update this policy and the
 
 ## Contact
 
-`{{DEVELOPER_NAME}}`, `{{CONTACT_EMAIL}}`
+Aaron Watson, jawlesseel@gmail.com

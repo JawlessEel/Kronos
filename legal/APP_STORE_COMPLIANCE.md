@@ -6,7 +6,7 @@ Reviewed 2026-11-27 by Claude Code against the code in this repository. Re-check
 
 ## To do before the first public submission
 
-- [ ] Fill the placeholders `{{DEVELOPER_NAME}}`, `{{CONTACT_EMAIL}}` and `{{GOVERNING_LAW}}` in every file in `legal/`.
+- [ ] Fill the placeholders Aaron Watson, jawlesseel@gmail.com and the State of Texas, United States in every file in `legal/`.
 - [ ] Publish `PRIVACY.md` (and `TERMS.md`) at a public URL and enter it as the Privacy Policy URL in App Store Connect. Every app needs one, even if it collects nothing.
 - [ ] Add an in-app link to the privacy policy and terms, for example Settings > About (Guideline 5.1.1(i)). Show the third-party notices there too if `THIRD_PARTY_NOTICES.md` lists components.
 - [ ] Set a Support URL in App Store Connect.

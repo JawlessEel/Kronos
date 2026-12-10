@@ -2,7 +2,7 @@
 
 Last updated: 27 November 2026
 
-These terms apply to your use of Kronos ("the app"), made by `{{DEVELOPER_NAME}}`.
+These terms apply to your use of Kronos ("the app"), made by Aaron Watson.
 
 ## 1. Licence
 
@@ -39,8 +39,8 @@ We may update these terms; the date above shows the latest version. You can stop
 
 ## 9. Governing law
 
-These terms are governed by the laws of `{{GOVERNING_LAW}}`, except where your local consumer law gives you rights that cannot be waived.
+These terms are governed by the laws of the State of Texas, United States, except where your local consumer law gives you rights that cannot be waived.
 
 ## 10. Contact
 
-`{{DEVELOPER_NAME}}`, `{{CONTACT_EMAIL}}`
+Aaron Watson, jawlesseel@gmail.com
