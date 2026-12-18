@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main struct KronosPhoneApp: App {
-    var body: some Scene { WindowGroup { PhoneView().preferredColorScheme(.dark) } }
+    var body: some Scene { WindowGroup { PhoneView().preferredColorScheme(.dark).awKeyboardHideToggle() } }
 }
 struct PhoneView: View {
     @AppStorage("serverAddress") private var address=""
